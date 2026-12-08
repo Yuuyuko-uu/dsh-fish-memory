@@ -11,3 +11,6 @@ fish-memory/
 .DS_Store
 Thumbs.db
 node_modules/
+
+# 打包产物（走 release 附件，不进仓库）
+*.tgz

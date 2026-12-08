@@ -142,8 +142,7 @@ test('运行环境那条整条跳过，取前面真说的那句', () => {
 })
 
 test('插件替她开口的那种（speak-up / her-words）不算她说的', () => {
-  const ev = [
-    事件('user/message', 'speak-up', '该去找他聊天了。'),
+  const ev = [    事件('user/message', 'speak-up', '该去找他聊天了。'),
     事件('user/message', 'user', '我回来了'),
     事件('user/message', 'speak-up', 'Lucky！骰子骰中了，可以去找他聊天了'),
   ]
@@ -242,4 +241,47 @@ test('人真的说的话不能误判成机器文本', () => {
     '我刚才说 - 那个气泡的问题你改好了没有',
   ]
   for (const s of 真话) assert.equal(模.明显是机器写的(s), false, s)
+})
+
+// ⭐ 1.6.8（issue #49）：自动触发的轮次里，宿主把**系统提示词**当成一条 in-history 的
+//   `user/message` 塞进来。它没有 source.kind（黑名单认不出来源的一律当人话），
+//   于是整段 1000~1800 字被拿去检索 —— 一段人设什么词都沾一点，相关度全被摊平，注入 0 条。
+//   现在的规矩：净化之后还超过「最长真话字数」的，不是她打的字，跳过。
+
+// 造一段像系统提示词的东西：没有注入块的标记，就是一大段人设 + 工作约定
+const 系统提示词 = (字) => '你是这个家的 AI 伴侣，说话要用我们。'.repeat(Math.ceil(字 / 17)).slice(0, 字)
+
+test('超长的系统提示词不算她说的话（跳过，返回空）', () => {
+  const ev = [事件('user/message', undefined, 系统提示词(1500))]
+  assert.equal(模.挑这一轮的真话(ev), '')
+})
+
+test('超长那条后面还有真话时，往前找到真话', () => {
+  const ev = [
+    事件('user/message', 'user', '帮我看看这个 bug'),
+    事件('user/message', undefined, 系统提示词(1500)),
+  ]
+  assert.equal(模.挑这一轮的真话(ev), '帮我看看这个 bug')
+})
+
+test('真话夹在一大段注入块里 —— 判的是净化后的长度，照样放行', () => {
+  const 原 = '宝宝我想吃火锅' + 换行
+    + 'Current runtime context. This snapshot supersedes earlier runtime-context snapshots.' + 换行
+    + '- 3 天前（10-27）：某条记忆' + 换行
+    + 系统提示词(900)
+  const ev = [事件('user/message', 'user', 原)]
+  assert.equal(模.挑这一轮的真话(ev), 原)
+})
+
+test('刚好到上限放行，超一个字跳过', () => {
+  const 上限 = 模.最长真话字数
+  const 正好 = '字'.repeat(上限)
+  const 超一 = '字'.repeat(上限 + 1)
+  assert.equal(模.挑这一轮的真话([事件('user/message', 'user', 正好)]), 正好)
+  assert.equal(模.挑这一轮的真话([事件('user/message', 'user', 超一)]), '')
+})
+
+test('正常长度的真话不受影响', () => {
+  const ev = [事件('user/message', 'user', '我说的角色名字9元，然后你你你帮我搜一下呀')]
+  assert.equal(模.挑这一轮的真话(ev), '我说的角色名字9元，然后你你你帮我搜一下呀')
 })
