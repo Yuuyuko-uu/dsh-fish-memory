@@ -1,3 +1,18 @@
+## 1.7.0 — 2026-12-29
+
+**DSH 0.4 上整个插件起不来：一直 pending（等 timer 服务）**
+
+- 🐞 **DSH 0.4 把 `timer` 服务改名成了 `std:timer`**，而鱼的记忆还在 `inject` 里写着 `'timer'` ——
+  宿主一直在等一个不存在的服务，插件永远 `pending (waiting for service: timer)`：
+  记忆不注入、`remember` 工具没挂上，设置页拿不到 JSON（`Unexpected end of JSON input`）。
+  现在**不再依赖 timer 服务**：那个 0.5 秒的 tick 改用 Node 自带的 `setInterval`，
+  清理仍走 `ctx.effect`（卸载 / 重载时自动 clearInterval），并 `unref()` 不让它单独挂住进程。
+  这样 0.2 / 0.3 / 0.4 都能跑，不用赌宿主的服务键叫什么。
+- 🧪 `tests/定时器兼容.test.mjs` 3 条：`inject` 里没有 timer / std:timer、源码不调 ctx.interval、
+  apply 用 setInterval(500) 且清理会 clearInterval。测试 222 → 225 条（224 过 / 1 跳过）。
+- 顺手改了 `tests/重名与召回.test.mjs` 的假 ctx：以前靠 `ctx.interval` 拿到 tick 回调，
+  现在改成截 `globalThis.setInterval`。
+
 ## 1.6.9 — 2026-12-13
 
 **库里有且只有一条记忆时想不起来；同一个库的召回时而正常、时而全灭**

@@ -39,7 +39,6 @@ test('全局注册撞名之后不再重试（只注册一次）', async () => {
       on: () => () => {},
       get: (名) => (名 === 'connection' ? { requestRejection: () => undefined } : null),
       webServer: { register: () => () => {} },
-      interval: (fn) => { 心跳 = fn; return () => {} },
       effect: (fn) => { try { fn() } catch (e) {} return () => {} },
       tools: {
         register: () => {
@@ -51,8 +50,17 @@ test('全局注册撞名之后不再重试（只注册一次）', async () => {
       logger: { info: (s) => 记的.push(String(s)), warn: (s) => 记的.push(String(s)), error: (s) => 记的.push(String(s)) },
     }
     const agents = { list: () => [], get: () => null }
-    const 插件 = await import('../lib/index.js')
-    插件.apply(ctx, {})
+    // ⭐ 1.7.0：tick 不再走 ctx.interval（timer 服务在 DSH 0.4 改名 std:timer），
+    //   改用 Node 自带的 setInterval —— 这里临时把它截下来，拿到那个回调。
+    const 原setInterval = globalThis.setInterval
+    let 插件
+    try {
+      globalThis.setInterval = (fn) => { 心跳 = fn; return { unref() {} } }
+      插件 = await import('../lib/index.js')
+      插件.apply(ctx, {})
+    } finally {
+      globalThis.setInterval = 原setInterval
+    }
     assert.equal(typeof 心跳, 'function', 'tick 应该被排上')
 
     // 模拟 17 分钟：每 0.5 秒一跳 = 2040 跳
