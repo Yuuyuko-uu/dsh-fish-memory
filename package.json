@@ -33,6 +33,39 @@
     "CHANGELOG.md"
   ],
   "dsh": {
+      "dataDirsVersion": 2,
+      "dataDirs": [
+        {
+          "id": "fish-memory-store",
+          "root": "dshHome",
+          "path": "fish-memory",
+          "role": "config",
+          "label": {
+            "zh": "鱼的记忆数据",
+            "en": "Fish Memory store"
+          }
+        },
+        {
+          "id": "fish-memory-backup",
+          "root": "dshHome",
+          "path": "fish-memory-backup",
+          "role": "assets",
+          "label": {
+            "zh": "鱼的记忆每日备份",
+            "en": "Fish Memory daily backups"
+          }
+        },
+        {
+          "id": "fish-memory-config",
+          "root": "dshHome",
+          "path": "fish-memory-config.json",
+          "role": "config",
+          "label": {
+            "zh": "鱼的记忆配置",
+            "en": "Fish Memory config"
+          }
+        }
+      ],
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
